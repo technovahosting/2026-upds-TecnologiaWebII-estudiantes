@@ -190,10 +190,9 @@ Carpetas "1. Texto guía" y "2. Presentaciones de la asignatura" de la sección 
 
 Rúbrica (instanciada en esta tarea; se califica sobre 100 y la nota se convierte al puntaje de la tarea; cada criterio tiene cuatro niveles: inicial, en desarrollo, logrado y destacado)
 
-- Modelo de base de datos relacional y script SQL (20 puntos).
+- Base de datos relacional, script SQL y reporte veraz (28 puntos).
 - Inicio de sesión seguro con contraseñas cifradas y sesiones (28 puntos).
-- Restricción de páginas y datos según el rol (28 puntos).
-- Reporte con información veraz y concisa (12 puntos).
+- Restricción de páginas y datos según el rol (32 puntos).
 - Informe en formato APA 7 y repositorio (12 puntos).
 
 **Formato de entrega**
@@ -245,10 +244,9 @@ Investigación y pensamiento crítico.
 
 Rúbrica (instanciada en esta tarea; se califica sobre 100 y la nota se convierte al puntaje de la tarea; cada criterio tiene cuatro niveles: inicial, en desarrollo, logrado y destacado)
 
-- Introducción y pregunta de investigación (20 puntos).
-- Método: fuentes, sistemas analizados y consulta realizada (20 puntos).
-- Resultados presentados con claridad (28 puntos).
-- Discusión, conclusiones propias y propuesta para el negocio (20 puntos).
+- Introducción, pregunta de investigación y método (28 puntos).
+- Resultados presentados con claridad (32 puntos).
+- Discusión, conclusiones propias y propuesta para el negocio (28 puntos).
 - Citas y referencias en formato APA 7 (12 puntos).
 
 **Formato de entrega**
@@ -358,8 +356,7 @@ Rúbrica (instanciada en esta tarea; se califica sobre 100 y la nota se conviert
 - Base de datos del caso y reporte (20 puntos).
 - CRUD con PDO, consultas preparadas y validación (32 puntos).
 - Inicio de sesión y restricción de usuarios por rol (28 puntos).
-- Repositorio público con README y script SQL (8 puntos).
-- Defensa oral y cambio en vivo (12 puntos).
+- Repositorio público, defensa oral y cambio en vivo (20 puntos).
 
 **Formato de entrega**
 
@@ -413,8 +410,7 @@ Emprendedurismo responsable.
 Rúbrica (instanciada en esta tarea; se califica sobre 100 y la nota se convierte al puntaje de la tarea; cada criterio tiene cuatro niveles: inicial, en desarrollo, logrado y destacado)
 
 - Servicio web REST en ASP.NET Core con JSON (28 puntos).
-- CRUD de productos con AJAX, sin recargar la página (32 puntos).
-- Validación y autocompletado con AJAX (12 puntos).
+- CRUD de productos con AJAX, validación y autocompletado (44 puntos).
 - Defensa individual y demostración en vivo (16 puntos).
 - Informe del proyecto formativo en formato APA 7 y repositorio (12 puntos).
 
