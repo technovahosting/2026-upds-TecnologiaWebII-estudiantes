@@ -52,3 +52,11 @@ de informe):
 3. Tenga abiertos el repositorio, la herramienta de desarrollo del navegador (pestaña Red) y el informe.
 4. Prepare una demostración de seguridad: un rol sin permiso que es rechazado y un token manipulado que la API rechaza.
 5. El docente puede pedir a cualquier integrante que explique o modifique cualquier parte.
+
+## Autoevaluación y coevaluación (después de la defensa)
+
+Al terminar el proyecto, cada integrante llena el
+[formulario de autoevaluación y coevaluación](Formulario%20-%20Autoevaluaci%C3%B3n%20y%20coevaluaci%C3%B3n%20del%20proyecto%20formativo.pdf)
+y lo sube en PDF a la tarea del aula virtual (lunes 1 de febrero, hasta las 23:59). No tiene puntaje propio: sirve
+para reflexionar sobre lo aprendido y el trabajo en equipo, y el docente la usa como información para la defensa
+individual. Lo que escriba es confidencial.

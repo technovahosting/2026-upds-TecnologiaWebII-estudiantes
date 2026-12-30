@@ -5,7 +5,7 @@
 POST {{api}}/login
 Content-Type: application/json
 
-{ "usuario": "almacen1", "clave": "Almacen2027*" }
+{ "usuario": "inventario", "clave": "Stock2027" }
 
 ###
 @token = PEGUE-AQUI-EL-TOKEN
@@ -21,6 +21,6 @@ Content-Type: application/json
 { "codigo": "ABA-003", "nombre": "Azúcar blanca 1 kg", "categoriaId": 1, "precio": 8.50, "stock": 20 }
 
 ###
-# Con el token de almacen1 (rol inventario) esto responde 403.
+# Con el token de inventario (rol inventario) esto responde 403.
 DELETE {{api}}/productos/6
 Authorization: Bearer {{token}}

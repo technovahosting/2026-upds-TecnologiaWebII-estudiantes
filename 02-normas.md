@@ -6,7 +6,7 @@ Además del Reglamento Estudiantil de la Universidad, en esta asignatura se apli
 
 2. Entrega de trabajos. Las prácticas, actividades y el proyecto se entregan únicamente por el aula virtual, dentro del plazo indicado en cada actividad. No se reciben trabajos por correo ni por mensajería. Cuando la actividad lo pida, el código se entrega además en un repositorio de GitHub del estudiante o del equipo, con un archivo README que explique cómo instalar y probar la aplicación (PHP, servicio web en ASP.NET Core, base de datos MySQL o MariaDB y datos de prueba).
 
-3. Trabajos fuera de plazo. Las entregas tardías solo se aceptan con justificación presentada al docente antes del vencimiento del plazo o, en casos de fuerza mayor, con el respaldo correspondiente. Una entrega tardía aceptada tiene un descuento del 10 % de su nota si se entrega con un día de atraso y del 20 % si se entrega con dos días o más.
+3. Trabajos fuera de plazo. Las entregas tardías solo se aceptan con justificación presentada al docente antes del vencimiento del plazo o, en casos de fuerza mayor, con el respaldo correspondiente. Una entrega tardía aceptada tiene un descuento del 10 % de su nota.
 
 4. Honestidad académica. Todo trabajo debe ser de autoría propia. La copia entre estudiantes o desde Internet sin citar la fuente anula la calificación de la actividad para todos los involucrados.
 

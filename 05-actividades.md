@@ -28,10 +28,9 @@ Títulos exactos de las tareas en Moodle (son la primera línea de cada bloque d
 - 6. Valoración 02 (individual) 20 puntos asignados al criterio de verificación 2
 - 7. Entregable final (grupal) 15 puntos asignados al criterio de verificación 3
 
-Decisiones del docente que siguen como propuesta (confirmar antes de publicar):
+Decisiones del docente (confirmadas el 30/12/2026):
 
-- **Entregas tardías:** solo con justificación presentada antes del plazo; si se acepta, se descuenta 10 % con un día
-  de atraso y 20 % con dos días o más (la misma política del curso anterior). No se escribió en las fichas: va en
+- **Entregas tardías:** solo con justificación presentada antes del plazo; si se acepta, se descuenta 10 % de la nota. No se escribió en las fichas: va en
   `docs/03-normas.md`.
 - **Uso de inteligencia artificial:** permitida si el estudiante la declara en la entrega y puede explicar y
   modificar lo que entrega; la copia anula la nota. Tampoco va en las fichas, salvo la declaración en el informe.
