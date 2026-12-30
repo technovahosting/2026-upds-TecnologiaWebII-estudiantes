@@ -1,0 +1,7 @@
+# Datos de acceso reales: nunca se suben
+config.php
+
+# Archivos del sistema y del editor
+.vscode/
+.DS_Store
+Thumbs.db

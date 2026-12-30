@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio de Login Seguro en PHP y servicios REST</title>
+<style>
+/* Banco de trabajo: arriba la configuración del servidor PHP; en dos columnas, el sistema dentro de un navegador
+   simulado y el recorrido del dato; abajo, la tabla de usuarios y el laboratorio del servicio REST con JWT. */
+:root{
+  --bg:#eef1f6; --surface:#ffffff; --sunk:#e4e9f1; --ink:#152033; --muted:#566378; --line:#cfd7e3;
+  --accent:#1f4fd1; --accent-ink:#ffffff; --accent-soft:#dfe8fc;
+  --ok:#136c41; --ok-bg:#dcf2e5; --bad:#b0241c; --bad-bg:#fbe2df; --warn:#8a5a00; --warn-bg:#fcefc9;
+  --star:#d99a00;
+  --code:#101a29; --code-ink:#d8e2f0; --code-dim:#7f8da3; --code-kw:#8ab4ff; --code-str:#a5e3b5; --code-hi:#f8c555;
+  --jwt-h:#ff8a80; --jwt-p:#c99bff; --jwt-s:#5fd3e8;
+  --f-display:"Segoe UI Semibold","Segoe UI",system-ui,-apple-system,sans-serif;
+  --f-body:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:Consolas,"Cascadia Mono","Courier New",monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0d131c; --surface:#161f2c; --sunk:#1d2838; --ink:#e7ecf4; --muted:#9ba9bc; --line:#2c394c;
+  --accent:#86a8ff; --accent-ink:#0b1430; --accent-soft:#1d2c52;
+  --ok:#6fd6a0; --ok-bg:#12331f; --bad:#ff9a90; --bad-bg:#3d1714; --warn:#f2c661; --warn-bg:#3a2c08;
+  --star:#f2c14e; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0d131c; --surface:#161f2c; --sunk:#1d2838; --ink:#e7ecf4; --muted:#9ba9bc; --line:#2c394c;
+  --accent:#86a8ff; --accent-ink:#0b1430; --accent-soft:#1d2c52;
+  --ok:#6fd6a0; --ok-bg:#12331f; --bad:#ff9a90; --bad-bg:#3d1714; --warn:#f2c661; --warn-bg:#3a2c08;
+  --star:#f2c14e; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body);margin:0}
+.wrap{max-width:1320px;margin:0 auto;padding:18px 16px 48px;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.2}
+h1{font-size:1.5rem} h2{font-size:1.12rem} h3{font-size:.95rem}
+p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--f-mono);font-size:.85em}
+.muted{color:var(--muted)} .small{font-size:.86rem}
+
+.top{padding-right:64px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-start;justify-content:space-between}
+.top .lead{max-width:70ch;color:var(--muted);font-size:.92rem;margin-top:4px}
+.badge{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:3px 9px;border-radius:99px}
+.stars{font-family:var(--f-display);font-weight:700;display:flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 13px;white-space:nowrap}
+.stars i{color:var(--star);font-style:normal;font-size:1.1rem;letter-spacing:1px}
+
+.btn{border:1px solid var(--line);background:var(--surface);padding:7px 13px;border-radius:8px;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.sm{padding:5px 10px;font-size:.84rem;font-weight:500}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:18px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:18px;min-width:0}
+@media (max-width:940px){.cols{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+
+/* configuración */
+.cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.tog{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--surface)}
+.tog input{margin-top:4px;width:18px;height:18px;flex:0 0 auto}
+.tog b{display:block;font-family:var(--f-display);font-size:.95rem}
+.tog span{font-size:.83rem;color:var(--muted)}
+.tog.on{border-color:var(--ok);background:var(--ok-bg)}
+.tog.off{border-color:var(--bad);background:var(--bad-bg)}
+.tog.on span,.tog.off span{color:inherit;opacity:.85}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:.82rem;font-weight:600;color:var(--muted)}
+.field select,.field input[type=text]{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px}
+
+/* navegador simulado (siempre claro: es la foto de un sitio) */
+.browser{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#f3f5f9;color:#1b2432;box-shadow:0 10px 30px rgba(20,30,50,.14)}
+.chrome{display:flex;align-items:center;gap:9px;background:#dfe4ec;padding:8px 12px;border-bottom:1px solid #c7cfdb}
+.dots{display:flex;gap:6px}.dots i{width:11px;height:11px;border-radius:50%;background:#bcc5d4}
+.dots i:nth-child(1){background:#f06a5a}.dots i:nth-child(2){background:#f4c04e}.dots i:nth-child(3){background:#5fc26a}
+.addr{flex:1;min-width:0;background:#fff;border:1px solid #c7cfdb;border-radius:7px;padding:4px 8px;font:400 .8rem/1.3 var(--f-mono);color:#475468;display:flex;align-items:center;gap:6px}
+.addr select{border:0;background:transparent;font:inherit;color:#1b2432;min-width:0;flex:1}
+.addr button{border:1px solid #c7cfdb;background:#eef1f6;border-radius:5px;font-size:.75rem;padding:1px 7px;color:#1b2432}
+.site{padding:20px;min-height:330px}
+.site-top{display:flex;align-items:center;gap:11px;padding-bottom:14px;border-bottom:1px solid #d7deea;margin-bottom:16px}
+.logo{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:1.25rem}
+.site h3{color:#1b2432;font-size:1.1rem}
+.site .tag{color:#5a6678;font-size:.8rem}
+.loginbox{max-width:330px;margin:0 auto;display:flex;flex-direction:column;gap:11px}
+.loginbox h4{text-align:center;font-size:1.02rem;margin:0}
+.lf{display:flex;flex-direction:column;gap:4px}
+.lf label{font-size:.8rem;font-weight:600;color:#475468}
+.lf input{border:1px solid #c2ccda;border-radius:8px;padding:8px 10px;background:#fff;color:#1b2432;width:100%}
+.go{color:#fff;border:0;border-radius:8px;padding:9px;font-weight:700}
+.sitemsg{border-radius:8px;padding:9px 12px;font-size:.86rem}
+.sitemsg.ok{background:#dcf2e5;color:#136c41;border:1px solid #9fdcbc}
+.sitemsg.bad{background:#fbe2df;color:#b0241c;border:1px solid #efb4ad}
+.sitemsg.win{background:#fcefc9;color:#8a5a00;border:1px solid #e9cf86}
+.hint{font-size:.76rem;color:#5a6678;text-align:center}
+.menu{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.menu button{border:1px solid #c2ccda;background:#fff;color:#1b2432;border-radius:7px;padding:5px 10px;font-size:.84rem}
+.menu button.cur{background:#1b2432;color:#fff;border-color:#1b2432}
+.sess{font:400 .76rem/1.4 var(--f-mono);color:#475468;background:#e9edf3;border-radius:7px;padding:7px 9px;margin-top:12px;word-break:break-all}
+.page403{border:2px dashed #b0241c;border-radius:10px;padding:16px;text-align:center;color:#b0241c}
+.pagetbl{border-collapse:collapse;width:100%;font-size:.82rem;background:#fff}
+.pagetbl th,.pagetbl td{border:1px solid #d1d8e3;padding:4px 7px;text-align:left}
+.pagetbl th{background:#e9edf3}
+
+/* recorrido */
+.mode{display:flex;gap:6px;background:var(--sunk);padding:4px;border-radius:10px}
+.mode button{border:0;background:transparent;padding:6px 11px;border-radius:7px;font-weight:600;color:var(--muted);font-size:.84rem;flex:1}
+.mode button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.pipe{display:flex;flex-direction:column}
+.stn{display:grid;grid-template-columns:38px 1fr;gap:11px;opacity:.5;transition:opacity .25s}
+.stn.lit{opacity:1}
+.stn .rail{display:flex;flex-direction:column;align-items:center}
+.stn .num{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--sunk);color:var(--muted);flex:0 0 auto}
+.stn.lit .num{background:var(--accent);color:var(--accent-ink)}
+.stn .line{flex:1;width:2px;background:var(--line);margin:3px 0}
+.stn:last-child .line{display:none}
+.stn .body{padding-bottom:14px;min-width:0}
+.stn h3{margin-bottom:3px}
+.stn .what{font-size:.85rem;color:var(--muted);margin-bottom:7px}
+
+.code{background:var(--code);color:var(--code-ink);border-radius:9px;padding:10px 12px;font-family:var(--f-mono);font-size:.8rem;line-height:1.55;overflow-x:auto;white-space:pre;margin:0}
+.code .kw{color:var(--code-kw)} .code .str{color:var(--code-str)} .code .dim{color:var(--code-dim)}
+.code .hi{background:rgba(248,197,85,.22);color:var(--code-hi);border-radius:3px;padding:1px 2px;font-weight:600}
+.code .danger{background:rgba(255,120,110,.22);color:#ff9a90;border-radius:3px;padding:1px 2px;font-weight:600}
+.code.cwrap{white-space:pre-wrap;word-break:break-all}
+
+.qt{border-collapse:collapse;width:100%;font-size:.8rem;min-width:340px}
+.qt th,.qt td{border:1px solid var(--line);padding:4px 8px;text-align:left}
+.qt th{background:var(--sunk)}
+.qt td.mono{font-family:var(--f-mono);word-break:break-all}
+.qt tr.leak td{background:var(--bad-bg)}
+.scrollx{overflow-x:auto}
+
+.verdict{border-radius:9px;padding:10px 12px;font-size:.88rem;border:1px solid var(--line)}
+.verdict.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.verdict.bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.verdict.warn{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}
+
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:5px 11px;font-family:var(--f-mono);font-size:.76rem;text-align:left}
+.chip:hover{border-color:var(--accent)}
+.chip small{display:block;font-family:var(--f-body);color:var(--muted);font-size:.72rem}
+
+details.note{border:1px solid var(--line);border-radius:10px;padding:0 13px;background:var(--surface)}
+details.note summary{cursor:pointer;font-weight:600;padding:10px 0;font-size:.92rem}
+details.note[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+details.note .inner{padding-bottom:12px;display:flex;flex-direction:column;gap:8px;font-size:.9rem}
+
+/* API */
+.api{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:18px;align-items:start}
+@media (max-width:940px){.api{grid-template-columns:minmax(0,1fr)}}
+.btns{display:flex;flex-direction:column;gap:7px}
+.btns .btn{text-align:left}
+.btns .btn code{font-family:var(--f-mono);font-size:.78rem;color:var(--muted)}
+.checks{display:flex;flex-direction:column;gap:6px;font-size:.88rem}
+.checks label{display:flex;gap:8px;align-items:flex-start}
+.checks input{margin-top:4px}
+.status{display:inline-block;font-family:var(--f-mono);font-weight:700;padding:2px 9px;border-radius:6px;font-size:.85rem}
+.s2{background:var(--ok-bg);color:var(--ok)} .s4{background:var(--bad-bg);color:var(--bad)} .sx{background:var(--warn-bg);color:var(--warn)}
+.jwt{font-family:var(--f-mono);font-size:.78rem;word-break:break-all;background:var(--code);border-radius:9px;padding:10px 12px;line-height:1.5}
+.jwt .h{color:var(--jwt-h)} .jwt .p{color:var(--jwt-p)} .jwt .s{color:var(--jwt-s)}
+.jwtparts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.log{font-family:var(--f-mono);font-size:.76rem;background:var(--sunk);border-radius:9px;padding:8px 10px;max-height:150px;overflow:auto;white-space:pre-wrap}
+.log .e{color:var(--bad)}
+
+footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:4px}
+.theme-btn{position:fixed;top:0;right:10px;margin-top:10px;z-index:20;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px;font-size:.8rem;font-weight:600}
+</style>
+</head>
+<body>
+
+<button class="theme-btn" id="themeBtn" type="button" aria-label="Cambiar entre tema claro y oscuro">Tema</button>
+
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <span class="badge">Tecnología Web II · UPDS · Criterios 2 y 3</span>
+      <h1 style="margin-top:8px">Laboratorio de Login Seguro en PHP y servicios REST</h1>
+      <p class="lead">Configure cómo se comporta el servidor PHP de la «Tienda Don Pepe», pruebe el formulario de ingreso y observe cómo viaja cada dato hasta la base de datos. Al final, consuma con <span class="mono">fetch</span> un servicio REST protegido con un token JWT. Todo ocurre dentro de esta página: no hay servidor, ni base de datos real, ni conexión a internet. Es un laboratorio cerrado para practicar sin dañar nada ajeno.</p>
+    </div>
+    <div class="stars" id="starbox" title="Logros"><i id="starIcons">☆☆☆☆☆☆☆☆</i> <span id="starNum">0</span> / 8</div>
+  </header>
+
+  <!-- ===== 1. CONFIGURACIÓN ===== -->
+  <section class="panel" aria-label="Configuración del servidor PHP">
+    <div class="row">
+      <h2>1 · Así programó el servidor PHP</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn sm" id="todoMal" type="button">Todo vulnerable</button>
+        <button class="btn sm" id="todoBien" type="button">Todo seguro</button>
+      </div>
+    </div>
+    <div class="cfg" id="cfg"></div>
+    <p class="small muted">Cada casilla cambia el código PHP que se muestra en el recorrido (sección 4). Verde: práctica segura. Rojo: práctica vulnerable.</p>
+  </section>
+
+  <!-- ===== 2-4 ===== -->
+  <div class="cols">
+    <div class="stack">
+      <section class="panel" aria-label="El sistema">
+        <h2>2 · El sistema de la tienda</h2>
+        <div class="browser">
+          <div class="chrome">
+            <div class="dots"><i></i><i></i><i></i></div>
+            <div class="addr" title="Escriba la dirección a mano: elija una página y pulse Ir">
+              <span>http://localhost/tienda/</span>
+              <select id="urlSel" aria-label="Página a la que se quiere entrar">
+                <option value="login">login.php</option>
+                <option value="inicio">inicio.php</option>
+                <option value="productos">productos.php</option>
+                <option value="stock">stock.php</option>
+                <option value="ventas">ventas.php</option>
+                <option value="reporte">reporte_ventas.php</option>
+                <option value="usuarios">usuarios.php</option>
+              </select>
+              <button type="button" id="urlGo">Ir</button>
+            </div>
+          </div>
+          <div class="site" id="site"></div>
+        </div>
+        <p class="small muted">El navegador está dibujado dentro de la página. La barra de direcciones simula escribir la dirección a mano: así se comprueba si una página protege el acceso aunque su enlace no aparezca en el menú.</p>
+      </section>
+
+      <section class="panel" aria-label="Pruebas sugeridas">
+        <h2>3 · Pruebas sugeridas</h2>
+        <p class="small">Toque un ejemplo para llenar el formulario y enviarlo. Pruebe cada uno primero con «Todo vulnerable» y después con «Todo seguro».</p>
+        <div class="chips" id="chips"></div>
+        <details class="note">
+          <summary>¿Qué es una inyección SQL, en una frase?</summary>
+          <div class="inner">
+            <p>Es cuando el texto que escribe el usuario deja de tratarse como <em>dato</em> y pasa a leerse como parte de la <em>instrucción</em> SQL. Con una consulta preparada de PDO (<span class="mono">prepare</span> y <span class="mono">execute</span>) el dato viaja aparte y el motor nunca lo interpreta como código.</p>
+          </div>
+        </details>
+        <details class="note">
+          <summary>¿Por qué no basta con ocultar el enlace del menú?</summary>
+          <div class="inner">
+            <p>Porque cualquiera puede escribir la dirección en el navegador. Cada página PHP debe comprobar al inicio que hay una sesión y que el rol del usuario está permitido; si no, responde 403 o redirige al ingreso.</p>
+          </div>
+        </details>
+      </section>
+    </div>
+
+    <section class="panel" aria-label="Recorrido del dato">
+      <div class="row">
+        <h2>4 · Cómo viaja el dato</h2>
+        <span class="small muted" id="pipeMode"></span>
+      </div>
+      <div class="pipe" id="pipe"></div>
+    </section>
+  </div>
+
+  <!-- ===== 5. TABLA USUARIOS ===== -->
+  <section class="panel" aria-label="Tabla de usuarios">
+    <div class="row">
+      <h2>5 · La tabla <span class="mono">usuarios</span> en MariaDB</h2>
+      <span class="small muted" id="tblMode"></span>
+    </div>
+    <div class="scrollx" id="usersTbl"></div>
+    <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+      <div class="field">
+        <label for="pvIn">Pruebe password_verify con el hash de <span class="mono">admin</span>: escriba una clave</label>
+        <input type="text" id="pvIn" placeholder="por ejemplo, Admin2027!" autocomplete="off">
+        <pre class="code" id="pvOut"></pre>
+      </div>
+      <div class="small muted" style="display:flex;flex-direction:column;gap:8px">
+        <p><b>password_hash</b> genera un hash bcrypt (<span class="mono">$2y$10$…</span>): el costo (10), una sal aleatoria de 22 caracteres y el resultado. Por la sal, dos llamadas con la misma clave dan hashes distintos, y por eso se compara con <b>password_verify</b>, nunca con <span class="mono">==</span>.</p>
+        <p>Los hashes de esta tabla se generaron con PHP 8.1. En el laboratorio, <span class="mono">password_verify</span> se simula con una tabla de claves conocidas: un navegador no necesita calcular bcrypt para mostrar la idea.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 6. API REST + JWT ===== -->
+  <section class="panel" aria-label="Servicio REST con JWT">
+    <div class="row">
+      <h2>6 · AJAX con fetch a un servicio REST protegido con JWT</h2>
+      <span class="small muted">TiendaApi (ASP.NET Core) simulada en esta página</span>
+    </div>
+    <p class="small">La página <span class="mono">productos.php</span> del sitio PHP usa JavaScript para pedir datos a <span class="mono">TiendaApi</span> sin recargarse. Primero inicia sesión en la API y recibe un token; después lo envía en la cabecera <span class="mono">Authorization</span> de cada petición. La API revisa la firma, la fecha de vencimiento y el rol que viaja dentro del token.</p>
+    <div class="api">
+      <div class="stack" style="gap:14px">
+        <div class="field">
+          <label for="apiUser">Usuario de la API</label>
+          <select id="apiUser">
+            <option value="admin">admin · administrador</option>
+            <option value="lvaca">lvaca · vendedor</option>
+            <option value="rmamani">rmamani · inventario</option>
+            <option value="malo">admin con clave equivocada</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="apiOrigin">Página que hace la petición (origen)</label>
+          <select id="apiOrigin">
+            <option value="http://localhost">http://localhost (el sitio PHP de la tienda)</option>
+            <option value="http://sitio-ajeno.example">http://sitio-ajeno.example (otro sitio)</option>
+          </select>
+        </div>
+        <div class="btns">
+          <button class="btn" type="button" data-api="login">1. Iniciar sesión <code>POST /api/login</code></button>
+          <button class="btn" type="button" data-api="listar">2. Listar productos <code>GET /api/productos</code></button>
+          <button class="btn" type="button" data-api="crear">3. Registrar producto <code>POST /api/productos</code></button>
+          <button class="btn" type="button" data-api="borrar">4. Eliminar el último <code>DELETE /api/productos/{id}</code></button>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" id="optToken" checked> <span>Enviar el token en la cabecera <span class="mono">Authorization: Bearer</span></span></label>
+          <label><input type="checkbox" id="optTamper"> <span>Manipular el token: cambiar el rol a «administrador» y alargar el vencimiento un día, sin volver a firmarlo</span></label>
+          <label><input type="checkbox" id="optExp"> <span>Adelantar el reloj 2 horas (el token dura 1 hora)</span></label>
+        </div>
+        <div>
+          <h3 style="margin-bottom:6px">Productos en la página (se actualizan sin recargar)</h3>
+          <div class="scrollx" id="apiTable"><p class="small muted">Todavía no se pidió la lista.</p></div>
+        </div>
+      </div>
+      <div class="stack" style="gap:14px">
+        <div>
+          <h3 style="margin-bottom:6px">Petición (JavaScript de la página PHP)</h3>
+          <pre class="code" id="apiReq">// pulse uno de los botones</pre>
+        </div>
+        <div>
+          <h3 style="margin-bottom:6px">Respuesta <span id="apiStatus"></span></h3>
+          <pre class="code" id="apiRes">—</pre>
+        </div>
+        <div>
+          <h3 style="margin-bottom:6px">Lo que revisó TiendaApi</h3>
+          <div id="apiChecks" class="small muted">—</div>
+        </div>
+        <div>
+          <h3 style="margin-bottom:6px">El token guardado en la página</h3>
+          <div id="jwtBox" class="small muted">Sin token: inicie sesión en la API.</div>
+        </div>
+        <div>
+          <h3 style="margin-bottom:6px">Consola del navegador</h3>
+          <div class="log" id="apiLog"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Laboratorio educativo de Tecnología Web II. Use estas pruebas solo en este simulador o en sistemas propios con autorización: probar inyecciones en sitios de terceros sin permiso es un delito.</span>
+    <span>UPDS · Ingeniería de Sistemas · Tecnología Web II. Ejemplo de clase: Tienda Don Pepe (datos ficticios).</span>
+  </footer>
+</div>
+
+<script>
+"use strict";
+(function(){
+  /* ================= utilidades ================= */
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+
+  /* ---------- SHA-256 y HMAC-SHA256 en JavaScript puro (para firmar el JWT sin servidor) ---------- */
+  var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  function rotr(x,n){ return (x>>>n)|(x<<(32-n)); }
+  function sha256(bytes){
+    var H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    var l=bytes.length, total=((l+9+63)>>6)<<6, m=new Uint8Array(total), dv, W=new Array(64), i, t;
+    m.set(bytes); m[l]=0x80; dv=new DataView(m.buffer);
+    dv.setUint32(total-8, Math.floor(l/0x20000000)); dv.setUint32(total-4, (l*8)>>>0);
+    for(i=0;i<total;i+=64){
+      for(t=0;t<16;t++) W[t]=dv.getUint32(i+t*4);
+      for(t=16;t<64;t++){
+        var s0=rotr(W[t-15],7)^rotr(W[t-15],18)^(W[t-15]>>>3), s1=rotr(W[t-2],17)^rotr(W[t-2],19)^(W[t-2]>>>10);
+        W[t]=(W[t-16]+s0+W[t-7]+s1)>>>0;
+      }
+      var a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+      for(t=0;t<64;t++){
+        var S1=rotr(e,6)^rotr(e,11)^rotr(e,25), ch=(e&f)^(~e&g), t1=(h+S1+ch+K[t]+W[t])>>>0;
+        var S0=rotr(a,2)^rotr(a,13)^rotr(a,22), maj=(a&b)^(a&c)^(b&c), t2=(S0+maj)>>>0;
+        h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+      }
+      H[0]=(H[0]+a)>>>0; H[1]=(H[1]+b)>>>0; H[2]=(H[2]+c)>>>0; H[3]=(H[3]+d)>>>0;
+      H[4]=(H[4]+e)>>>0; H[5]=(H[5]+f)>>>0; H[6]=(H[6]+g)>>>0; H[7]=(H[7]+h)>>>0;
+    }
+    var out=new Uint8Array(32);
+    for(i=0;i<8;i++){ out[i*4]=H[i]>>>24; out[i*4+1]=(H[i]>>>16)&255; out[i*4+2]=(H[i]>>>8)&255; out[i*4+3]=H[i]&255; }
+    return out;
+  }
+  function utf8(s){ return new TextEncoder().encode(s); }
+  function concat(a,b){ var r=new Uint8Array(a.length+b.length); r.set(a); r.set(b,a.length); return r; }
+  function hmac256(key,msg){
+    if(key.length>64) key=sha256(key);
+    var k=new Uint8Array(64); k.set(key);
+    var ip=new Uint8Array(64), op=new Uint8Array(64);
+    for(var i=0;i<64;i++){ ip[i]=k[i]^0x36; op[i]=k[i]^0x5c; }
+    return sha256(concat(op, sha256(concat(ip,msg))));
+  }
+  function b64url(bytes){
+    var s=''; for(var i=0;i<bytes.length;i++) s+=String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  function b64urlJson(o){ return b64url(utf8(JSON.stringify(o))); }
+  function unb64url(s){
+    s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='=';
+    var bin=atob(s), b=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) b[i]=bin.charCodeAt(i);
+    return new TextDecoder().decode(b);
+  }
+
+  /* ================= tema ================= */
+  $('themeBtn').addEventListener('click',function(){
+    var root=document.documentElement, cur=root.getAttribute('data-theme');
+    var dark=cur?cur==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+    root.setAttribute('data-theme',dark?'light':'dark');
+  });
+
+  /* ================= datos de la tienda ================= */
+  // Hashes reales generados con password_hash() de PHP 8.1. La tabla CONOCIDAS simula password_verify.
+  var HASH={
+    admin:'$2y$10$xo6ZxancD53H34kxsc5R8uZB.jvL1PW15M6TFsTajj9aCrhw3A2iy',
+    lvaca:'$2y$10$KcYXrO1tWhvnC3FES55RJOcakvlWwbKW6RYSpngCTgiVsRNgiwJcm',
+    rmamani:'$2y$10$VA0wkwlNOAopTDbrq.wo6uzqQPpGeOOc7lrk9OBuBmczxNL.9eQc.',
+    abc:'$2y$10$ZwZbeVytbGFWBItujPUf7uErKG5kbr4m5vg5zXFwJZwvbn/lwSd.G'
+  };
+  var CONOCIDAS={}; CONOCIDAS[HASH.admin]='Admin2027!'; CONOCIDAS[HASH.lvaca]='Venta2027!'; CONOCIDAS[HASH.rmamani]='Stock2027!'; CONOCIDAS[HASH.abc]='abc';
+  function password_verify(clave,hash){ return Object.prototype.hasOwnProperty.call(CONOCIDAS,hash) && CONOCIDAS[hash]===clave; }
+
+  var USERS=[
+    {id:1,nombre:'José Pérez (Don Pepe)',usuario:'admin',plano:'Admin2027!',hash:HASH.admin,rol:'administrador'},
+    {id:2,nombre:'Lucía Vaca',usuario:'lvaca',plano:'Venta2027!',hash:HASH.lvaca,rol:'vendedor'},
+    {id:3,nombre:'Raúl Mamani',usuario:'rmamani',plano:'Stock2027!',hash:HASH.rmamani,rol:'inventario'}
+  ];
+  var PAGES={
+    inicio:{t:'Inicio',roles:['administrador','vendedor','inventario']},
+    productos:{t:'Productos',roles:['administrador','inventario','vendedor']},
+    stock:{t:'Movimientos de stock',roles:['administrador','inventario']},
+    ventas:{t:'Registrar venta',roles:['administrador','vendedor']},
+    reporte:{t:'Reporte de ventas',roles:['administrador']},
+    usuarios:{t:'Usuarios',roles:['administrador']}
+  };
+  var FILE={inicio:'inicio.php',productos:'productos.php',stock:'stock.php',ventas:'ventas.php',reporte:'reporte_ventas.php',usuarios:'usuarios.php',login:'login.php'};
+
+  /* ================= configuración ================= */
+  var cfg={preparada:false,hash:false,regen:false,rol:false};
+  var TOGS=[
+    ['preparada','Consulta preparada (PDO)','prepare() y execute(): el dato viaja aparte del SQL.','Concatena el texto del usuario dentro del SQL.'],
+    ['hash','password_hash y password_verify','Guarda hashes bcrypt y los verifica en PHP.','Guarda la clave tal cual y la compara en el SQL.'],
+    ['regen','session_regenerate_id(true)','Identificador de sesión nuevo al ingresar.','Mantiene el mismo identificador de antes del ingreso.'],
+    ['rol','Verificar el rol en cada página','Cada página revisa $_SESSION[\'rol\'] al inicio.','Solo oculta los enlaces del menú.']
+  ];
+  function drawCfg(){
+    var box=$('cfg'); box.innerHTML='';
+    TOGS.forEach(function(t){
+      var on=cfg[t[0]], l=document.createElement('label');
+      l.className='tog '+(on?'on':'off');
+      l.innerHTML='<input type="checkbox"'+(on?' checked':'')+'><div><b>'+t[1]+'</b><span>'+(on?t[2]:t[3])+'</span></div>';
+      l.querySelector('input').addEventListener('change',function(e){ cfg[t[0]]=e.target.checked; changed(); });
+      box.appendChild(l);
+    });
+  }
+  function changed(){ drawCfg(); drawUsers(); drawPipe(); render(); pv(); }
+  $('todoMal').addEventListener('click',function(){ cfg={preparada:false,hash:false,regen:false,rol:false}; changed(); });
+  $('todoBien').addEventListener('click',function(){ cfg={preparada:true,hash:true,regen:true,rol:true}; changed(); });
+
+  /* ================= sesión simulada ================= */
+  function sid(){ var s='',h='0123456789abcdef'; for(var i=0;i<26;i++) s+=h[Math.floor(Math.random()*16)]; return s; }
+  var session={id:sid(),user:null,before:null};
+  var page='login', curUser='', curPass='', msg=null, last=null;
+
+  /* ================= simulación del ingreso ================= */
+  // Devuelve {sql, error, rows, injected, leak, user, reason}
+  function consultar(u,p){
+    var r={sql:'',error:null,rows:[],injected:false,leak:false,comment:false,intento:u.indexOf("'")>=0};
+    var tienePass=!cfg.hash;   // sin hash, la clave se compara dentro del SQL
+    if(cfg.preparada){
+      r.sql=tienePass?"SELECT id, nombre, usuario, clave, rol FROM usuarios WHERE usuario = ? AND clave = ?"
+                     :"SELECT id, nombre, usuario, clave_hash, rol FROM usuarios WHERE usuario = ?";
+      r.rows=USERS.filter(function(x){ return x.usuario===u && (!tienePass || x.plano===p); });
+      return r;
+    }
+    var col=tienePass?'clave':'clave_hash';
+    r.sql="SELECT id, nombre, usuario, "+col+", rol FROM usuarios WHERE usuario = '"+u+"'"+(tienePass?" AND clave = '"+p+"'":"");
+    if(u.indexOf("'")<0 && p.indexOf("'")<0){
+      r.rows=USERS.filter(function(x){ return x.usuario===u && (!tienePass || x.plano===p); });
+      return r;
+    }
+    r.injected=true;
+    r.comment=/(--\s|#)/.test(u) || /--\s*$/.test(u);
+    var resto=r.comment?'':(tienePass?" AND clave = '"+p+"'":'');
+    var union=u.match(/^(.*?)'\s*UNION\s+(ALL\s+)?SELECT\s+(.+?)\s*(--\s*|#.*)?$/i);
+    if(union){
+      if(tienePass && !r.comment){ r.error="SQLSTATE[42000]: Syntax error or access violation: 1064 You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near '"+p+"''"; return r; }
+      var lista=union[3];
+      var lit=lista.match(/^\s*(\d+)\s*,\s*'([^']*)'\s*,\s*'([^']*)'\s*,\s*'([^']*)'\s*,\s*'([^']*)'\s*$/);
+      var base=USERS.filter(function(x){ return x.usuario===union[1]; });
+      if(lit){
+        r.rows=base.concat([{id:+lit[1],nombre:lit[2],usuario:lit[3],plano:lit[4],hash:lit[4],rol:lit[5],fake:true}]);
+        return r;
+      }
+      if(/FROM\s+usuarios/i.test(lista)){ r.leak=true; r.rows=base.concat(USERS.map(function(x){ return Object.assign({dump:true},x); })); return r; }
+      r.error="SQLSTATE[21000]: Cardinality violation: 1222 The used SELECT statements have a different number of columns"; return r;
+    }
+    var taut=u.match(/^(.*?)'\s*OR\s+('?)([\w]+)\2\s*=\s*('?)([\w]+)\4?\s*(--\s*|#.*)?$/i) ;
+    if(taut){
+      var siempre=taut[3]===taut[5];
+      var cerrado=/^(.*?)'\s*OR\s+'([\w]+)'\s*=\s*'([\w]+)$/i.test(u);   // ' OR '1'='1 (la comilla final la pone el código)
+      if(!(r.comment||cerrado)){ r.error="SQLSTATE[42000]: Syntax error or access violation: 1064 You have an error in your SQL syntax"; return r; }
+      if(siempre){
+        if(tienePass && !r.comment){
+          // usuario = '' OR ('1'='1' AND clave = 'x'): el AND se evalúa primero
+          r.rows=USERS.filter(function(x){ return x.usuario===taut[1] || x.plano===p; });
+        } else r.rows=USERS.slice();
+      }
+      return r;
+    }
+    if(r.comment){
+      var nom=u.split("'")[0];
+      r.rows=USERS.filter(function(x){ return x.usuario===nom; });
+      return r;
+    }
+    r.error="SQLSTATE[42000]: Syntax error or access violation: 1064 You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near '"+u.slice(u.indexOf("'")+1)+"'";
+    return r;
+  }
+  function intentar(){
+    var u=curUser, p=curPass, r=consultar(u,p);
+    r.user=u; r.pass=p; r.cfg=Object.assign({},cfg);
+    r.before=session.id;
+    if(r.error){ r.authed=false; r.reason='error'; }
+    else if(!r.rows.length){ r.authed=false; r.reason='sinfila'; }
+    else {
+      var fila=r.rows[0];
+      r.fila=fila;
+      if(cfg.hash){
+        r.verify=password_verify(p,fila.hash);
+        r.authed=r.verify;
+        r.reason=r.verify?'ok':'verify';
+      } else { r.authed=true; r.reason='ok'; }
+    }
+    if(r.authed){
+      if(cfg.regen) session.id=sid();
+      session.user={id:r.fila.id,nombre:r.fila.nombre,usuario:r.fila.usuario,rol:r.fila.rol,fake:!!r.fila.fake};
+      r.after=session.id;
+      page='inicio';
+      logro(r.injected?'inject':'normal');
+      if(r.injected && r.fila.rol==='administrador') msg={c:'win',t:'Ingresó como '+r.fila.nombre+' ('+r.fila.rol+') sin conocer una clave válida. La consulta fue manipulada.'};
+      else msg={c:'ok',t:'Bienvenido, '+r.fila.nombre+'.'};
+    } else {
+      page='login';
+      if(r.error) msg={c:'bad',t:'Fatal error: Uncaught PDOException: '+r.error};
+      else msg={c:'bad',t:'Usuario o clave incorrectos.'};
+    }
+    if(r.leak) logro('leak');
+    if(r.intento && cfg.preparada && !r.authed) logro('frenada');
+    last=r;
+    render(); drawPipe();
+  }
+
+  /* ================= navegador simulado ================= */
+  function render(){
+    var site=$('site'), col='#c2410c';
+    $('urlSel').value=page;
+    var h='<div class="site-top"><div class="logo" style="background:'+col+'">P</div><div><h3>Tienda Don Pepe</h3><div class="tag">Minimercado · inventario y ventas</div></div></div>';
+    if(page==='login' || !session.user){
+      if(page!=='login' && !session.user){
+        h+='<div class="sitemsg bad">No hay sesión: '+esc(FILE[page])+' lo redirige a login.php.</div>';
+        page='login';
+      }
+      h+='<form class="loginbox" id="lform" autocomplete="off"><h4>Iniciar sesión</h4>'+
+        '<div class="lf"><label for="lu">Usuario</label><input type="text" id="lu" value="'+esc(curUser)+'"></div>'+
+        '<div class="lf"><label for="lp">Clave</label><input type="text" id="lp" value="'+esc(curPass)+'"></div>'+
+        '<button class="go" style="background:'+col+'" type="submit">Ingresar</button>'+
+        '<div class="hint">Cuentas: admin / Admin2027! · lvaca / Venta2027! · rmamani / Stock2027!</div>'+
+        (msg?'<div class="sitemsg '+msg.c+'">'+esc(msg.t)+'</div>':'')+'</form>';
+    } else {
+      var u=session.user, P=PAGES[page];
+      h+='<div class="menu">';
+      Object.keys(PAGES).forEach(function(k){
+        if(PAGES[k].roles.indexOf(u.rol)>=0) h+='<button type="button" data-p="'+k+'" class="'+(k===page?'cur':'')+'">'+PAGES[k].t+'</button>';
+      });
+      h+='<button type="button" data-p="salir">Salir</button></div>';
+      var permitido=P.roles.indexOf(u.rol)>=0;
+      if(!permitido && cfg.rol){
+        h+='<div class="page403"><b>403 · Prohibido</b><br>No tiene permiso para ver '+esc(FILE[page])+'. La página revisó $_SESSION[\'rol\'] = \''+esc(u.rol)+'\'.</div>';
+      } else {
+        if(!permitido) h+='<div class="sitemsg win" style="margin-bottom:10px">Acceso indebido: el rol '+esc(u.rol)+' no debería ver esta página. El enlace no estaba en el menú, pero la página no lo verifica.</div>';
+        h+=contenido(page,u);
+      }
+      if(msg && page==='inicio') h+='<div class="sitemsg '+msg.c+'" style="margin-top:10px">'+esc(msg.t)+'</div>';
+      h+='<div class="sess">PHPSESSID='+session.id+'<br>$_SESSION = [ "id" =&gt; '+u.id+', "nombre" =&gt; "'+esc(u.nombre)+'", "rol" =&gt; "'+esc(u.rol)+'" ]</div>';
+    }
+    site.innerHTML=h;
+    var f=$('lform');
+    if(f){
+      $('lu').addEventListener('input',function(e){curUser=e.target.value;});
+      $('lp').addEventListener('input',function(e){curPass=e.target.value;});
+      f.addEventListener('submit',function(e){e.preventDefault(); intentar();});
+    }
+    Array.prototype.forEach.call(site.querySelectorAll('[data-p]'),function(b){
+      b.addEventListener('click',function(){ ir(b.getAttribute('data-p')); });
+    });
+  }
+  function contenido(p,u){
+    if(p==='inicio') return '<p>Bienvenido, <b>'+esc(u.nombre)+'</b> ('+esc(u.rol)+'). Elija una opción del menú.</p>';
+    if(p==='productos') return tablaHTML(['Código','Producto','Precio','Stock'],PROD.map(function(x){return [x.codigo,x.nombre,x.precio.toFixed(2),x.stock];}));
+    if(p==='stock') return '<p>Registrar entrada o salida de stock.</p>'+tablaHTML(['Fecha','Producto','Tipo','Cantidad'],[['2027-01-18','Arroz 1 kg','entrada','50'],['2027-01-19','Aceite 900 ml','salida','6']]);
+    if(p==='ventas') return '<p>Nueva venta: elija productos y cantidades.</p>';
+    if(p==='reporte') return tablaHTML(['Vendedor','Ventas','Monto (Bs)'],[['Lucía Vaca','42','3 815,50'],['José Pérez','7','612,00']]);
+    if(p==='usuarios') return tablaHTML(['Usuario','Rol','Activo'],USERS.map(function(x){return [x.usuario,x.rol,'1'];}));
+    return '';
+  }
+  function tablaHTML(cab,filas){
+    return '<table class="pagetbl"><tr>'+cab.map(function(c){return '<th>'+esc(c)+'</th>';}).join('')+'</tr>'+
+      filas.map(function(f){return '<tr>'+f.map(function(c){return '<td>'+esc(c)+'</td>';}).join('')+'</tr>';}).join('')+'</table>';
+  }
+  function ir(p){
+    if(p==='salir'){ session={id:sid(),user:null}; page='login'; msg=null; render(); return; }
+    page=p; msg=null;
+    if(session.user && p!=='login' && PAGES[p] && PAGES[p].roles.indexOf(session.user.rol)<0 && cfg.rol) logro('rol403');
+    render();
+  }
+  $('urlGo').addEventListener('click',function(){ ir($('urlSel').value); });
+
+  /* ================= pruebas sugeridas ================= */
+  var CHIPS=[
+    ['admin','Admin2027!','Ingreso normal (administrador)'],
+    ['lvaca','Venta2027!','Ingreso normal (vendedor)'],
+    ["' OR '1'='1",'x','Tautología'],
+    ["' OR '1'='1' -- ",'x','Tautología y comentario'],
+    ["admin' -- ",'x','Entrar como admin sin clave'],
+    ["' UNION SELECT id, usuario, clave, rol, 1 FROM usuarios -- ",'x','Volcar la tabla'],
+    ["x' UNION SELECT 1,'Intruso','intruso','"+HASH.abc+"','administrador' -- ",'abc','UNION con un hash propio']
+  ];
+  CHIPS.forEach(function(c){
+    var b=document.createElement('button'); b.type='button'; b.className='chip';
+    b.innerHTML=esc(c[0].length>46?c[0].slice(0,44)+'…':c[0])+' / '+esc(c[1])+'<small>'+esc(c[2])+'</small>';
+    b.title=c[0];
+    b.addEventListener('click',function(){ session={id:sid(),user:null}; curUser=c[0]; curPass=c[1]; page='login'; intentar(); });
+    $('chips').appendChild(b);
+  });
+
+  /* ================= recorrido ================= */
+  function stn(n,lit,title,what,body){
+    return '<div class="stn'+(lit?' lit':'')+'"><div class="rail"><div class="num">'+n+'</div><div class="line"></div></div>'+
+      '<div class="body"><h3>'+title+'</h3><div class="what">'+what+'</div>'+(body||'')+'</div></div>';
+  }
+  function hi(s){ return '<span class="hi">'+esc(s)+'</span>'; }
+  function drawPipe(){
+    var r=last, has=!!r, u=has?r.user:'', p=has?r.pass:'';
+    $('pipeMode').textContent=(cfg.preparada?'consulta preparada':'consulta concatenada')+' · '+(cfg.hash?'password_hash':'clave sin cifrar');
+    var h='';
+    h+=stn(1,has,'Formulario del navegador','Para el navegador, lo escrito es solo texto.',
+      '<pre class="code">usuario = '+hi(u||'(vacío)')+'\nclave   = '+hi(p||'(vacío)')+'</pre>');
+    h+=stn(2,has,'Petición HTTP al servidor','El formulario envía los campos con el método POST.',
+      '<pre class="code cwrap"><span class="kw">POST</span> /tienda/login.php\nusuario='+hi(encodeURIComponent(u))+'&amp;clave='+hi(encodeURIComponent(p))+'</pre>');
+    var codigo;
+    if(cfg.preparada){
+      codigo=cfg.hash
+        ? '<span class="dim">// login.php · seguro</span>\n$st = $pdo-&gt;<span class="kw">prepare</span>(<span class="str">\'SELECT id, nombre, clave_hash, rol\n    FROM usuarios WHERE usuario = <span class="hi">?</span>\'</span>);\n$st-&gt;<span class="kw">execute</span>([<span class="hi">$usuario</span>]);\n$fila = $st-&gt;fetch();'
+        : '<span class="dim">// login.php · preparada, pero la clave sin cifrar</span>\n$st = $pdo-&gt;<span class="kw">prepare</span>(<span class="str">\'SELECT id, nombre, clave, rol FROM usuarios\n    WHERE usuario = <span class="hi">?</span> AND clave = <span class="hi">?</span>\'</span>);\n$st-&gt;<span class="kw">execute</span>([<span class="hi">$usuario</span>, <span class="hi">$clave</span>]);';
+    } else {
+      codigo=cfg.hash
+        ? '<span class="dim">// login.php · vulnerable</span>\n$sql = <span class="str">"SELECT id, nombre, clave_hash, rol FROM usuarios\n        WHERE usuario = \'<span class="hi">$usuario</span>\'"</span>;\n$fila = $pdo-&gt;<span class="kw">query</span>($sql)-&gt;fetch();'
+        : '<span class="dim">// login.php · vulnerable y con la clave sin cifrar</span>\n$sql = <span class="str">"SELECT id, nombre, clave, rol FROM usuarios\n        WHERE usuario = \'<span class="hi">$usuario</span>\' AND clave = \'<span class="hi">$clave</span>\'"</span>;\n$fila = $pdo-&gt;<span class="kw">query</span>($sql)-&gt;fetch();';
+    }
+    h+=stn(3,has,'PHP arma la consulta',cfg.preparada?'Deja marcadores <b>?</b>: el dato del usuario nunca se pega al texto SQL.':'Pega el texto del usuario <b>dentro</b> de la instrucción SQL. Aquí nace la vulnerabilidad.',
+      '<pre class="code">'+codigo+'</pre>');
+    var recibe='<pre class="code dim">Envíe el formulario.</pre>';
+    if(has){
+      if(r.cfg.preparada) recibe='<pre class="code cwrap"><span class="dim">plantilla:</span> '+esc(r.sql)+'\n<span class="dim">valor 1:</span> '+hi(u)+(r.cfg.hash?'':'\n<span class="dim">valor 2:</span> '+hi(p))+'</pre>';
+      else recibe='<pre class="code cwrap">'+(r.injected?esc(r.sql).replace(esc(u),'<span class="danger">'+esc(u)+'</span>'):esc(r.sql))+'</pre>';
+    }
+    h+=stn(4,has,'Lo que recibe MariaDB',has&&r.injected&&!r.cfg.preparada?'El texto cerró la comilla y agregó instrucciones: lo <span style="color:var(--bad)">rojo</span> era un dato y ahora es SQL.':'La consulta que ejecuta el motor.',recibe);
+    var res='<pre class="code dim">—</pre>';
+    if(has){
+      if(r.error) res='<div class="verdict bad"><b>Error de SQL.</b> '+esc(r.error)+'<br>Si PHP muestra este mensaje, el atacante aprende cómo es la consulta.</div>';
+      else if(!r.rows.length) res='<div class="verdict ok">La consulta no devolvió filas.</div>';
+      else {
+        res='<div class="scrollx"><table class="qt"><tr><th>id</th><th>usuario</th><th>'+(r.cfg.hash?'clave_hash':'clave')+'</th><th>rol</th></tr>'+
+          r.rows.map(function(x){ return '<tr'+(x.dump||x.fake?' class="leak"':'')+'><td>'+x.id+'</td><td class="mono">'+esc(x.usuario)+'</td><td class="mono">'+esc(r.cfg.hash?x.hash:x.plano)+'</td><td>'+esc(x.rol)+'</td></tr>'; }).join('')+'</table></div>';
+        if(r.leak) res+='<div class="verdict bad" style="margin-top:8px"><b>Fuga de datos.</b> La consulta devolvió toda la tabla'+(r.cfg.hash?': hashes bcrypt, que no se pueden revertir pero sí atacar con diccionarios si las claves son débiles.':', con las claves legibles.')+'</div>';
+        else if(r.rows.some(function(x){return x.fake;})) res+='<div class="verdict bad" style="margin-top:8px"><b>Fila inventada.</b> La segunda parte del UNION fabricó un usuario administrador con la clave que eligió el atacante.</div>';
+      }
+    }
+    h+=stn(5,has,'Filas que devuelve la base','PHP toma la primera fila ($fila).',res);
+    var ver='<pre class="code dim">—</pre>';
+    if(has && !r.error && r.rows.length){
+      if(r.cfg.hash) ver='<pre class="code"><span class="kw">if</span> ($fila &amp;&amp; <span class="kw">password_verify</span>('+hi(p)+', $fila[\'clave_hash\'])) …</pre>'+
+        '<div class="verdict '+(r.verify?(r.injected?'bad':'ok'):'ok')+'">password_verify devolvió <b>'+(r.verify?'true':'false')+'</b>'+(r.verify?(r.injected?': el atacante puso el hash de una clave que él conoce.':'.'):': la clave no corresponde al hash de '+esc(r.fila.usuario)+'.')+'</div>';
+      else ver='<pre class="code dim">// sin password_verify: la clave ya se comparó dentro del SQL\n// (o la parte de la clave quedó comentada con --)</pre>';
+    }
+    h+=stn(6,has&&!r.error&&r.rows.length>0,'Verificación de la clave',cfg.hash?'PHP compara la clave con el hash guardado.':'No hay verificación en PHP.',ver);
+    var ses='<pre class="code dim">—</pre>';
+    if(has && r.authed){
+      ses='<pre class="code">'+(r.cfg.regen?'<span class="kw">session_regenerate_id</span>(true);\n':'<span class="dim">// sin session_regenerate_id()</span>\n')+
+        '$_SESSION[\'id\']  = '+r.fila.id+';\n$_SESSION[\'rol\'] = \''+esc(r.fila.rol)+'\';\n<span class="dim">PHPSESSID antes:</span>  '+r.before+'\n<span class="dim">PHPSESSID después:</span> '+r.after+'</pre>'+
+        (r.cfg.regen?'<div class="verdict ok">Identificador nuevo: si alguien había fijado el anterior, ya no le sirve.</div>':'<div class="verdict warn">El identificador no cambió: quien conociera el anterior (fijación de sesión) queda dentro con este usuario.</div>');
+    }
+    h+=stn(7,has&&r.authed,'Sesión iniciada','PHP guarda el usuario y su rol en $_SESSION.',ses);
+    $('pipe').innerHTML=h;
+  }
+
+  /* ================= tabla usuarios ================= */
+  function drawUsers(){
+    $('tblMode').textContent=cfg.hash?'claves guardadas con password_hash':'claves guardadas sin cifrar';
+    $('usersTbl').innerHTML='<table class="qt"><tr><th>id</th><th>nombre</th><th>usuario</th><th>'+(cfg.hash?'clave_hash':'clave')+'</th><th>rol</th><th>activo</th></tr>'+
+      USERS.map(function(x){ return '<tr'+(cfg.hash?'':' class="leak"')+'><td>'+x.id+'</td><td>'+esc(x.nombre)+'</td><td class="mono">'+x.usuario+'</td><td class="mono">'+esc(cfg.hash?x.hash:x.plano)+'</td><td>'+x.rol+'</td><td>1</td></tr>'; }).join('')+'</table>'+
+      (cfg.hash?'':'<p class="small" style="color:var(--bad);margin-top:6px">Quien obtenga una copia de esta tabla (una inyección, un respaldo olvidado) lee todas las claves.</p>');
+  }
+  function pv(){
+    var v=$('pvIn').value;
+    $('pvOut').innerHTML='password_verify('+hi(v||'')+',\n  \''+esc(HASH.admin)+'\')\n<span class="dim">// →</span> <span class="'+(password_verify(v,HASH.admin)?'str':'danger')+'">'+(password_verify(v,HASH.admin)?'true':'false')+'</span>';
+  }
+  $('pvIn').addEventListener('input',pv);
+
+  /* ================= API REST simulada ================= */
+  var SECRETO=utf8('clave-secreta-de-TiendaApi-que-solo-conoce-el-servidor-2027');
+  var PERMITIDOS=['http://localhost'];
+  var PROD=[
+    {id:1,codigo:'P001',nombre:'Arroz 1 kg',categoria:'Abarrotes',precio:9.5,stock:80},
+    {id:2,codigo:'P002',nombre:'Azúcar 1 kg',categoria:'Abarrotes',precio:8,stock:64},
+    {id:3,codigo:'P003',nombre:'Aceite 900 ml',categoria:'Abarrotes',precio:16,stock:35},
+    {id:4,codigo:'P004',nombre:'Leche entera 1 L',categoria:'Lácteos',precio:7.5,stock:48},
+    {id:5,codigo:'P005',nombre:'Fideo 400 g',categoria:'Abarrotes',precio:5,stock:120}
+  ];
+  var siguiente=6, token=null, ahoraBase=Math.floor(Date.now()/1000);
+  function ahora(){ return ahoraBase+Math.floor((performance.now())/1000)+($('optExp').checked?7200:0); }
+  function firmar(header,payload){
+    var a=b64urlJson(header)+'.'+b64urlJson(payload);
+    return a+'.'+b64url(hmac256(SECRETO,utf8(a)));
+  }
+  function validar(tk){
+    var partes=(tk||'').split('.');
+    if(partes.length!==3) return {ok:false,motivo:'El token no tiene tres partes.'};
+    var esperada=b64url(hmac256(SECRETO,utf8(partes[0]+'.'+partes[1])));
+    if(esperada!==partes[2]) return {ok:false,motivo:'La firma no coincide: el token fue modificado o no lo emitió TiendaApi.'};
+    var pl; try{ pl=JSON.parse(unb64url(partes[1])); }catch(e){ return {ok:false,motivo:'Payload ilegible.'}; }
+    if(pl.exp<=ahora()) return {ok:false,motivo:'El token venció ('+new Date(pl.exp*1000).toLocaleTimeString()+').',pl:pl};
+    return {ok:true,pl:pl};
+  }
+  function log(t,err){ var d=$('apiLog'); d.innerHTML+=(err?'<span class="e">'+esc(t)+'</span>':esc(t))+'\n'; d.scrollTop=d.scrollHeight; }
+  function tokenEnviado(){
+    if(!token) return null;
+    if(!$('optTamper').checked) return token;
+    var p=token.split('.'), pl=JSON.parse(unb64url(p[1]));
+    pl.rol='administrador'; pl.exp=pl.exp+86400;
+    return p[0]+'.'+b64urlJson(pl)+'.'+p[2];
+  }
+  function servidorApi(metodo,ruta,cabeceras,cuerpo){
+    var revisado=[];
+    if(ruta==='/api/login'){
+      var u=USERS.filter(function(x){return x.usuario===cuerpo.usuario;})[0];
+      revisado.push('Busca el usuario con una consulta preparada (MySqlConnector).');
+      revisado.push('Verifica la clave con BCrypt.Verify sobre el mismo hash $2y$ que creó password_hash de PHP.');
+      if(!u || !password_verify(cuerpo.clave,u.hash)) return {status:401,headers:{},body:{error:'Usuario o clave incorrectos.'},revisado:revisado};
+      var iat=ahora(), pl={sub:String(u.id),nombre:u.nombre,rol:u.rol,iat:iat,exp:iat+3600};
+      revisado.push('Firma un token HS256 con su clave secreta, con el rol adentro y vencimiento en 1 hora.');
+      return {status:200,headers:{'Content-Type':'application/json'},body:{token:firmar({alg:'HS256',typ:'JWT'},pl),nombre:u.nombre,rol:u.rol,expira:new Date(pl.exp*1000).toISOString()},revisado:revisado};
+    }
+    var auth=cabeceras.Authorization||'';
+    if(!/^Bearer /.test(auth)){ revisado.push('No llegó la cabecera Authorization.'); return {status:401,headers:{'WWW-Authenticate':'Bearer'},body:null,revisado:revisado}; }
+    var v=validar(auth.slice(7));
+    revisado.push('Revisa la firma del token con la clave secreta.');
+    if(!v.ok){ revisado.push(v.motivo); return {status:401,headers:{'WWW-Authenticate':'Bearer error="invalid_token"'},body:null,revisado:revisado,rechazo:true}; }
+    revisado.push('Revisa el vencimiento: vigente hasta '+new Date(v.pl.exp*1000).toLocaleTimeString()+'.');
+    var rol=v.pl.rol, roles={GET:['administrador','vendedor','inventario'],POST:['administrador','inventario'],DELETE:['administrador']}[metodo];
+    revisado.push('Revisa el rol del token: «'+rol+'»; para '+metodo+' se permite: '+roles.join(', ')+'.');
+    if(roles.indexOf(rol)<0) return {status:403,headers:{},body:null,revisado:revisado,prohibido:true};
+    if(metodo==='GET') return {status:200,headers:{'Content-Type':'application/json'},body:PROD,revisado:revisado};
+    if(metodo==='POST'){
+      var nuevo={id:siguiente,codigo:'P'+String(siguiente).padStart(3,'0'),nombre:cuerpo.nombre,categoria:cuerpo.categoria,precio:cuerpo.precio,stock:cuerpo.stock};
+      siguiente++; PROD.push(nuevo);
+      revisado.push('Inserta con una consulta preparada y responde 201 con la dirección del nuevo recurso.');
+      return {status:201,headers:{'Content-Type':'application/json','Location':'/api/productos/'+nuevo.id},body:nuevo,revisado:revisado};
+    }
+    if(metodo==='DELETE'){
+      var id=+ruta.split('/').pop(), i=PROD.findIndex(function(x){return x.id===id;});
+      if(i<0) return {status:404,headers:{},body:null,revisado:revisado};
+      PROD.splice(i,1);
+      revisado.push('Elimina el producto y responde 204 (sin contenido).');
+      return {status:204,headers:{},body:null,revisado:revisado};
+    }
+    return {status:405,headers:{},body:null,revisado:revisado};
+  }
+  var URLAPI='http://localhost:5080';
+  function peticion(accion){
+    var origen=$('apiOrigin').value, metodo, ruta, cuerpo=null, cab={}, codigo;
+    var tk=$('optToken').checked?tokenEnviado():null;
+    if(accion==='login'){
+      var sel=$('apiUser').value, u=USERS.filter(function(x){return x.usuario===(sel==='malo'?'admin':sel);})[0];
+      metodo='POST'; ruta='/api/login'; cuerpo={usuario:u.usuario,clave:sel==='malo'?'admin123':u.plano};
+      cab['Content-Type']='application/json';
+      codigo='<span class="kw">const</span> r = <span class="kw">await</span> fetch(<span class="str">\''+URLAPI+ruta+'\'</span>, {\n  method: <span class="str">\'POST\'</span>,\n  headers: { <span class="str">\'Content-Type\'</span>: <span class="str">\'application/json\'</span> },\n  body: JSON.stringify('+esc(JSON.stringify(cuerpo))+')\n});\n<span class="kw">if</span> (r.ok) sessionStorage.setItem(<span class="str">\'token\'</span>, (<span class="kw">await</span> r.json()).token);';
+    } else {
+      if(accion==='listar'){ metodo='GET'; ruta='/api/productos'; }
+      if(accion==='crear'){ metodo='POST'; ruta='/api/productos'; cuerpo={nombre:'Galletas de agua 200 g',categoria:'Abarrotes',precio:6.5,stock:30}; cab['Content-Type']='application/json'; }
+      if(accion==='borrar'){ metodo='DELETE'; var ult=PROD[PROD.length-1]; ruta='/api/productos/'+(ult?ult.id:0); }
+      if(tk) cab['Authorization']='Bearer '+tk;
+      codigo='<span class="kw">const</span> token = sessionStorage.getItem(<span class="str">\'token\'</span>);\n<span class="kw">const</span> r = <span class="kw">await</span> fetch(<span class="str">\''+URLAPI+ruta+'\'</span>, {\n  method: <span class="str">\''+metodo+'\'</span>,\n  headers: {'+(cuerpo?' <span class="str">\'Content-Type\'</span>: <span class="str">\'application/json\'</span>,':'')+(tk?'\n    <span class="str">\'Authorization\'</span>: <span class="str">\'Bearer \'</span> + token':'\n    <span class="dim">/* sin token */</span>')+' }'+(cuerpo?',\n  body: JSON.stringify('+esc(JSON.stringify(cuerpo))+')':'')+'\n});\n<span class="kw">if</span> (r.ok) mostrarProductos(<span class="kw">await</span> r.json());';
+    }
+    $('apiReq').innerHTML='<span class="dim">// Origen de la página: '+esc(origen)+'</span>\n'+codigo;
+    log('→ '+metodo+' '+URLAPI+ruta+'  (origen '+origen+')');
+    // CORS: con Content-Type JSON o Authorization el navegador pregunta primero (OPTIONS)
+    var preflight=!!(cab['Content-Type']||cab['Authorization']) || metodo==='DELETE';
+    if(PERMITIDOS.indexOf(origen)<0){
+      if(preflight) log('  OPTIONS '+ruta+' (verificación previa): la API no responde Access-Control-Allow-Origin para '+origen);
+      log("Access to fetch at '"+URLAPI+ruta+"' from origin '"+origen+"' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",true);
+      log('TypeError: Failed to fetch',true);
+      $('apiStatus').innerHTML='<span class="status sx">bloqueada por CORS</span>';
+      $('apiRes').textContent='// El navegador no entrega la respuesta a la página.\n// TiendaApi solo permite el origen: '+PERMITIDOS.join(', ')+'\n// builder.Services.AddCors(...WithOrigins("http://localhost")...)';
+      $('apiChecks').innerHTML='<div class="verdict warn">La política CORS de TiendaApi no incluye '+esc(origen)+'. El bloqueo lo hace el navegador; CORS no reemplaza al token (una herramienta como curl no aplica CORS).</div>';
+      logro('cors');
+      return;
+    }
+    if(preflight) log('  OPTIONS '+ruta+' → 204 · Access-Control-Allow-Origin: '+origen);
+    var res=servidorApi(metodo,ruta,cab,cuerpo);
+    res.headers['Access-Control-Allow-Origin']=origen;
+    var cls=res.status<300?'s2':'s4';
+    var texto={200:'OK',201:'Created',204:'No Content',401:'Unauthorized',403:'Forbidden',404:'Not Found',405:'Method Not Allowed'}[res.status];
+    $('apiStatus').innerHTML='<span class="status '+cls+'">'+res.status+' '+texto+'</span>';
+    log('← '+res.status+' '+texto, res.status>=400);
+    $('apiRes').textContent='HTTP/1.1 '+res.status+' '+texto+'\n'+Object.keys(res.headers).map(function(k){return k+': '+res.headers[k];}).join('\n')+'\n\n'+(res.body===null?'(sin cuerpo)':JSON.stringify(res.body,null,2));
+    $('apiChecks').innerHTML='<ol style="margin:0;padding-left:18px">'+res.revisado.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol>'+
+      (res.status===401&&res.rechazo?'<div class="verdict bad" style="margin-top:8px"><b>401.</b> Token rechazado. Sin la clave secreta no se puede fabricar una firma válida.</div>':'')+
+      (res.status===403?'<div class="verdict bad" style="margin-top:8px"><b>403.</b> El token es válido, pero su rol no tiene permiso para esta operación.</div>':'');
+    if(accion==='login' && res.status===200){ token=res.body.token; logro('token0'); }
+    if(res.status===401 && res.rechazo) logro('jwt401');
+    if(res.status===403) logro('cors');
+    if(metodo==='GET' && res.status===200 && token){ logro('token'); }
+    if(res.status===200 || res.status===201 || res.status===204){ if(metodo!=='POST'||ruta!=='/api/login') tablaApi(metodo!=='GET'); }
+    drawJwt();
+  }
+  function tablaApi(local){
+    $('apiTable').innerHTML='<table class="qt"><tr><th>Código</th><th>Producto</th><th>Precio</th><th>Stock</th></tr>'+
+      PROD.map(function(x){return '<tr><td class="mono">'+esc(x.codigo)+'</td><td>'+esc(x.nombre)+'</td><td>'+x.precio.toFixed(2)+'</td><td>'+x.stock+'</td></tr>';}).join('')+'</table>'+
+      '<p class="small muted" style="margin-top:6px">'+(local?'La tabla se actualizó con la respuesta, sin recargar la página.':'Dibujada con JavaScript a partir del JSON recibido.')+'</p>';
+  }
+  function drawJwt(){
+    if(!token){ $('jwtBox').innerHTML='Sin token: inicie sesión en la API.'; return; }
+    var env=tokenEnviado()||token, p=env.split('.');
+    var h=JSON.parse(unb64url(p[0])), pl=JSON.parse(unb64url(p[1]));
+    $('jwtBox').innerHTML='<div class="jwt"><span class="h">'+p[0]+'</span>.<span class="p">'+p[1]+'</span>.<span class="s">'+p[2]+'</span></div>'+
+      '<div class="jwtparts" style="margin-top:8px"><pre class="code"><span class="dim">// cabecera</span>\n'+esc(JSON.stringify(h,null,1))+'</pre>'+
+      '<pre class="code"><span class="dim">// datos (payload)'+($('optTamper').checked?' · MODIFICADO':'')+'</span>\n'+esc(JSON.stringify(pl,null,1))+'</pre></div>'+
+      '<p class="small muted" style="margin-top:6px">La cabecera y los datos solo están codificados en Base64URL: cualquiera los puede leer, así que no ponga claves ni datos sensibles en el token. La firma (celeste) es la que impide cambiarlos.</p>';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-api]'),function(b){
+    b.addEventListener('click',function(){ peticion(b.getAttribute('data-api')); });
+  });
+  ['optTamper','optToken','optExp'].forEach(function(id){ $(id).addEventListener('change',drawJwt); });
+
+  /* ================= logros ================= */
+  var LOGROS={normal:'Ingresó con una cuenta válida',inject:'Logró una inyección SQL',frenada:'Una consulta preparada frenó la inyección',
+    leak:'Vio la tabla de usuarios filtrada',rol403:'La página rechazó una dirección escrita a mano (403)',
+    token:'Obtuvo un token y listó productos con fetch',jwt401:'La API rechazó un token manipulado o vencido',cors:'Vio un bloqueo de CORS o un 403 por rol en la API'};
+  var hechos={};
+  function logro(k){
+    if(!LOGROS[k]) return;
+    hechos[k]=true;
+    var n=Object.keys(hechos).length;
+    $('starNum').textContent=n;
+    $('starIcons').textContent='★★★★★★★★'.slice(0,n)+'☆☆☆☆☆☆☆☆'.slice(0,8-n);
+    $('starbox').title='Logros: '+Object.keys(LOGROS).map(function(x){return (hechos[x]?'✓ ':'· ')+LOGROS[x];}).join(' | ');
+  }
+
+  /* ================= arranque ================= */
+  changed();
+  curUser="' OR '1'='1' -- "; curPass='x'; intentar();
+  hechos={}; logro('__'); $('starNum').textContent='0'; $('starIcons').textContent='☆☆☆☆☆☆☆☆';
+  $('starbox').title='Logros: '+Object.keys(LOGROS).map(function(x){return '· '+LOGROS[x];}).join(' | ');
+
+  // para pruebas automáticas (no se usa en la página)
+  window.__lab={sha256:sha256,hmac256:hmac256,b64url:b64url,firmar:firmar,validar:validar,consultar:consultar,cfg:function(c){cfg=c;},
+    peticion:peticion,hechos:function(){return hechos;},sesion:function(){return session;},ir:ir,intentar:function(u,p){curUser=u;curPass=p;intentar();return last;}};
+})();
+</script>
+</body>
+</html>

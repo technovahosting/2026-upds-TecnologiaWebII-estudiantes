@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Ofertas de la Tienda Don Pepe</title>
+    <link>http://localhost/tienda/</link>
+    <description>Productos en oferta esta semana</description>
+    <item>
+      <title>Arroz 1 kg a Bs 8,50</title>
+      <link>http://localhost/tienda/producto.php?id=1</link>
+      <pubDate>Tue, 26 Jan 2027 08:00:00 -0400</pubDate>
+    </item>
+    <item>
+      <title>Leche entera 1 L a Bs 7,00</title>
+      <link>http://localhost/tienda/producto.php?id=7</link>
+      <pubDate>Tue, 26 Jan 2027 08:00:00 -0400</pubDate>
+    </item>
+  </channel>
+</rss>

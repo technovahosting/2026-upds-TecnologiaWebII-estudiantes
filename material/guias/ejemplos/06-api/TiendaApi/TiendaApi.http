@@ -1,0 +1,43 @@
+# Pruebas del servicio (Guía 6). Se ejecutan desde Visual Studio o desde VS Code con la extensión REST Client.
+@api = http://localhost:5080/api
+
+GET {{api}}/categorias
+
+###
+GET {{api}}/productos
+
+###
+GET {{api}}/productos?buscar=leche
+
+###
+GET {{api}}/productos/4
+
+###
+POST {{api}}/productos
+Content-Type: application/json
+
+{
+  "codigo": "ABA-003",
+  "nombre": "Azúcar blanca 1 kg",
+  "categoriaId": 1,
+  "proveedorId": 1,
+  "precio": 8.50,
+  "stock": 20
+}
+
+###
+PUT {{api}}/productos/4
+Content-Type: application/json
+
+{
+  "codigo": "LAC-001",
+  "nombre": "Leche entera 1 L",
+  "categoriaId": 3,
+  "proveedorId": 2,
+  "precio": 8.00,
+  "stock": 18,
+  "vence": "2027-01-25"
+}
+
+###
+DELETE {{api}}/productos/6

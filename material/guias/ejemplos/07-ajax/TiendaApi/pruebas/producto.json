@@ -1,0 +1,8 @@
+{
+  "codigo": "ABA-003",
+  "nombre": "Azúcar blanca 1 kg",
+  "categoriaId": 1,
+  "proveedorId": 1,
+  "precio": 8.50,
+  "stock": 20
+}
